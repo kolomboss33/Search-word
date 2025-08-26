@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Word Search Generator</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 2rem;
+  }
+  textarea {
+    width: 300px;
+    height: 100px;
+  }
+  #grid {
+    margin-top: 1rem;
+    font-family: monospace;
+    line-height: 1.5;
+  }
+  .cell {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    text-align: center;
+    border: 1px solid #ddd;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Word Search Generator</h1>
+
+<label for="words">Enter words (one per line):</label><br />
+<textarea id="words" placeholder="e.g. apple&#10;banana&#10;cherry"></textarea><br /><br />
+
+<label for="gridSize">Grid size:</label>
+<input type="number" id="gridSize" value="10" min="5" max="20" /><br /><br />
+
+<button onclick="generatePuzzle()">Generate Puzzle</button>
+
+<div id="grid"></div>
+
+<script>
+  function createGrid(size) {
+    const grid = [];
+    for (let i = 0; i < size; i++) {
+      grid.push(new Array(size).fill(''));
+    }
+    return grid;
+  }
+
+  function canPlaceWord(grid, word, row, col, dirRow, dirCol) {
+    const size = grid.length;
+    for (let i = 0; i < word.length; i++) {
+      const r = row + i * dirRow;
+      const c = col + i * dirCol;
+      if (r < 0 || r >= size || c < 0 || c >= size) return false;
+      if (grid[r][c] !== '' && grid[r][c] !== word[i]) return false;
+    }
+    return true;
+  }
+
+  function placeWord(grid, word) {
+    const size = grid.length;
+    const directions = [
+      [0, 1],  // right
+      [1, 0],  // down
+      [1, 1],  // diagonal down-right
+      [0, -1], // left
+      [-1, 0], // up
+      [-1, -1],// diagonal up-left
+      [1, -1], // diagonal down-left
+      [-1, 1], // diagonal up-right
+    ];
+
+    for (let tries = 0; tries < 100; tries++) {
+      const dir = directions[Math.floor(Math.random() * directions.length)];
+      const row = Math.floor(Math.random() * size);
+      const col = Math.floor(Math.random() * size);
+
+      if (canPlaceWord(grid, word, row, col, dir[0], dir[1])) {
+        for (let i = 0; i < word.length; i++) {
+          grid[row + i * dir[0]][col + i * dir[1]] = word[i];
+        }
+        return true;
+      }
+    }
+    return false; // failed to place word
+  }
+
+  function fillEmpty(grid) {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < grid.length; c++) {
+        if (grid[r][c] === '') {
+          grid[r][c] = letters[Math.floor(Math.random() * letters.length)];
+        }
+      }
+    }
+  }
+
+  function displayGrid(grid) {
+    const container = document.getElementById('grid');
+    container.innerHTML = '';
+    for (const row of grid) {
+      const rowDiv = document.createElement('div');
+      for (const letter of row) {
+        const cell = document.createElement('span');
+        cell.textContent = letter;
+        cell.className = 'cell';
+        rowDiv.appendChild(cell);
+      }
+      container.appendChild(rowDiv);
+    }
+  }
+
+  function generatePuzzle() {
+    const rawWords = document.getElementById('words').value.trim();
+    if (!rawWords) {
+      alert("Please enter some words!");
+      return;
+    }
+    const words = rawWords.split('\n').map(w => w.trim().toUpperCase()).filter(w => w.length > 0);
+    const size = parseInt(document.getElementById('gridSize').value);
+
+    if (words.some(word => word.length > size)) {
+      alert("Some words are longer than the grid size.");
+      return;
+    }
+
+    let grid = createGrid(size);
+
+    for (const word of words) {
+      if (!placeWord(grid, word)) {
+        alert(`Couldn't place the word: ${word}. Try increasing the grid size.`);
+        return;
+      }
+    }
+
+    fillEmpty(grid);
+    displayGrid(grid);
+  }
+</script>
+
+</body>
+				</html>
